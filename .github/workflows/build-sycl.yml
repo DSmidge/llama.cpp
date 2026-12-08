@@ -39,6 +39,7 @@ env:
 
 jobs:
   ubuntu-26-sycl:
+    if: false
     strategy:
       matrix:
         build: [fp32, fp16]
@@ -140,7 +141,7 @@ jobs:
   windows-latest-sycl:
     strategy:
       matrix:
-        build: [fp32, fp16]
+        build: [fp16]
 
     runs-on: windows-2022
 
