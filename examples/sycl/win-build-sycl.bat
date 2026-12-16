@@ -101,7 +101,7 @@ IF /I "%PRECISION%"=="fp16" (
 if %errorlevel% neq 0 goto ERROR
 
 ::  build all binary
-cmake --build . -j
+cmake --build . -j 2
 if %errorlevel% neq 0 goto ERROR
 
 cd ..
