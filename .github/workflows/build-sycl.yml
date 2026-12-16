@@ -94,7 +94,7 @@ jobs:
           sudo apt-get install -y libssl-dev
 
       - name: ccache
-        uses: ggml-org/ccache-action@v1.2.24
+        uses: ggml-org/ccache-action@v1.2.28
         with:
           restore: false
           save: false
@@ -145,11 +145,6 @@ jobs:
 
     runs-on: windows-2022
 
-    cache-mode: write
-    permissions:
-      actions: write
-      contents: read
-
     defaults:
       run:
         shell: bash
@@ -181,12 +176,21 @@ jobs:
           "LEVEL_ZERO_V1_SDK_PATH=C:/level-zero-sdk" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: ccache
-        uses: ggml-org/ccache-action@v1.2.24
+        uses: ggml-org/ccache-action@v1.2.28
         with:
-          key: sycl-windows-latest-${{ matrix.build }}
           variant: ccache
-          evict-old-files: 1d
-          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+          restore: false
+          save: false
+          key: sycl-windows-latest-${{ matrix.build }}
+
+      - name: ccache-buckets-restore
+        uses: ./.github/actions/ccache-buckets
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN_CI }}
+        with:
+          key: sycl-windows-latest
+          folder: llama.cpp
+          hf_bucket: ggml-org/cache
 
       # TODO: add ssl support ; we will also need to modify win-build-sycl.bat to accept user-specified args
 
@@ -210,12 +214,18 @@ jobs:
           name: llama-sycl-${{ matrix.build }}-win-x64
           path: build/bin/
 
-      - name: ccache-clear
-        uses: ./.github/actions/ccache-clear
+      - name: ccache-buckets-save
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+        uses: ./.github/actions/ccache-buckets
         env:
-          GH_TOKEN: ${{ github.token }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN_CACHE_OUTPUT }}
         with:
-          key: sycl-windows-latest-${{ matrix.build }}
+          key: sycl-windows-latest
+          folder: llama.cpp
+          evict-old-files: 1d
+          hf_bucket: ggml-org/cache
+          save: true
           older: 5m
           min: 1
           dry-run: ${{ github.event_name != 'push' || github.ref != 'refs/heads/master' }}
+          key: sycl-windows-latest-${{ matrix.build }}
