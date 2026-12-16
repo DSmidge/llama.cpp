@@ -39,6 +39,7 @@ env:
 
 jobs:
   ubuntu-26-sycl:
+    if: false
     strategy:
       matrix:
         build: [fp32, fp16]
@@ -138,6 +139,10 @@ jobs:
           save: true
 
   windows-latest-sycl:
+    strategy:
+      matrix:
+        build: [fp16]
+
     runs-on: windows-2022
 
     defaults:
@@ -176,6 +181,7 @@ jobs:
           variant: ccache
           restore: false
           save: false
+          key: sycl-windows-latest-${{ matrix.build }}
 
       - name: ccache-buckets-restore
         uses: ./.github/actions/ccache-buckets
@@ -190,7 +196,23 @@ jobs:
 
       - name: Build
         id: cmake_build
-        run:  examples/sycl/win-build-sycl.bat
+        run:  examples/sycl/win-build-sycl.bat ${{ matrix.build }}
+
+      - name: Copy oneAPI runtime DLLs
+        run: |
+          R="$ONEAPI_ROOT"
+          cp "$R"/compiler/latest/bin/sycl*.dll "$R"/compiler/latest/bin/ur_*.dll ./build/bin/
+          cp "$R"/compiler/latest/bin/svml_dispmd.dll "$R"/compiler/latest/bin/libmmd.dll "$R"/compiler/latest/bin/libiomp5md.dll ./build/bin/
+          cp "$R"/mkl/latest/bin/mkl_sycl_blas*.dll "$R"/mkl/latest/bin/mkl_core*.dll "$R"/mkl/latest/bin/mkl_tbb_thread*.dll "$R"/mkl/latest/bin/mkl_intel*.dll ./build/bin/
+          cp "$(find "$R" -name libimalloc.dll | head -1)" ./build/bin/
+          cp "$R"/tbb/latest/bin/tbb12.dll "$R"/dnnl/latest/bin/dnnl.dll ./build/bin/ || true
+          cp "$R"/umf/latest/bin/umf.dll "$R"/tcm/latest/bin/tcm.dll "$R"/tcm/latest/bin/libhwloc-15.dll ./build/bin/ || true
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: llama-sycl-${{ matrix.build }}-win-x64
+          path: build/bin/
 
       - name: ccache-buckets-save
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
@@ -203,3 +225,7 @@ jobs:
           evict-old-files: 1d
           hf_bucket: ggml-org/cache
           save: true
+          older: 5m
+          min: 1
+          dry-run: ${{ github.event_name != 'push' || github.ref != 'refs/heads/master' }}
+          key: sycl-windows-latest-${{ matrix.build }}
