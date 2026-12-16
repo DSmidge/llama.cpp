@@ -181,7 +181,6 @@ jobs:
           variant: ccache
           restore: false
           save: false
-          key: sycl-windows-latest-${{ matrix.build }}
 
       - name: ccache-buckets-restore
         uses: ./.github/actions/ccache-buckets
@@ -220,12 +219,8 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN_CACHE_OUTPUT }}
         with:
-          key: sycl-windows-latest
+          key: sycl-windows-latest-${{ matrix.build }}
           folder: llama.cpp
           evict-old-files: 1d
           hf_bucket: ggml-org/cache
           save: true
-          older: 5m
-          min: 1
-          dry-run: ${{ github.event_name != 'push' || github.ref != 'refs/heads/master' }}
-          key: sycl-windows-latest-${{ matrix.build }}
